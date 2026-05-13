@@ -20,6 +20,8 @@ from flask import (
     url_for,
 )
 
+from lesson_content import LESSON_PAGES
+
 BASE_DIR = Path(__file__).resolve().parent
 DB_FILE = BASE_DIR / "quiz.db"
 ALLOWED_IMAGE_EXTS = {"png", "jpg", "jpeg", "gif", "webp"}
@@ -41,10 +43,16 @@ TRANSLATIONS = {
         "other_lang_name": "EN",
         "site_title": "แบบทดสอบนักเรียน",
         "nav_home": "หน้าหลัก",
+        "nav_lesson": "บทเรียน",
         "nav_quiz": "ทำแบบทดสอบ",
         "nav_teacher": "ครูผู้สอน",
         "nav_admin": "ผู้ดูแลระบบ",
         "nav_logout": "ออกจากระบบ",
+        "lesson_title": "บทเรียน",
+        "page_n_of_m": "หน้า {n} จาก {m}",
+        "previous": "ก่อนหน้า",
+        "next": "ถัดไป",
+        "done_to_quiz": "ไปทำแบบทดสอบ",
         "welcome": "ยินดีต้อนรับ!",
         "quiz_count": "แบบทดสอบนี้มีทั้งหมด {n} ข้อ",
         "start_quiz": "เริ่มทำแบบทดสอบ",
@@ -112,10 +120,16 @@ TRANSLATIONS = {
         "other_lang_name": "TH",
         "site_title": "Student Quiz",
         "nav_home": "Home",
+        "nav_lesson": "Lesson",
         "nav_quiz": "Take Quiz",
         "nav_teacher": "Teacher",
         "nav_admin": "Admin",
         "nav_logout": "Logout",
+        "lesson_title": "Lesson",
+        "page_n_of_m": "Page {n} of {m}",
+        "previous": "Previous",
+        "next": "Next",
+        "done_to_quiz": "Go to Quiz",
         "welcome": "Welcome!",
         "quiz_count": "This quiz has {n} question(s).",
         "start_quiz": "Start Quiz",
@@ -474,6 +488,26 @@ def set_lang(code):
 def index():
     questions = list_questions()
     return render_template("index.html", count=len(questions))
+
+
+@app.route("/lesson")
+def lesson_index():
+    return redirect(url_for("lesson_page", n=1))
+
+
+@app.route("/lesson/<int:n>")
+def lesson_page(n):
+    if n < 1 or n > len(LESSON_PAGES):
+        return redirect(url_for("lesson_page", n=1))
+    page = LESSON_PAGES[n - 1]
+    return render_template(
+        "lesson.html",
+        page=page,
+        n=n,
+        total=len(LESSON_PAGES),
+        prev_n=n - 1 if n > 1 else None,
+        next_n=n + 1 if n < len(LESSON_PAGES) else None,
+    )
 
 
 @app.route("/quiz", methods=["GET", "POST"])
