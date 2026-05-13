@@ -1,71 +1,70 @@
 {% extends "base.html" %}
-{% block title %}Admin{% endblock %}
+{% block title %}{{ t('nav_admin') }}{% endblock %}
 {% block content %}
 <div class="card">
-  <a class="btn btn-secondary" href="{{ url_for('admin_results') }}">View Student Results</a>
+  <a class="btn btn-secondary" href="{{ url_for('admin_results') }}">{{ t('view_student_results') }}</a>
 </div>
 
 <div class="card">
-  <h2>Add a new question</h2>
+  <h2>{{ t('add_new_question') }}</h2>
   <form method="post" action="{{ url_for('admin_add') }}" enctype="multipart/form-data">
-    <label for="text">Question text</label>
+    <label for="text">{{ t('question_text') }}</label>
     <textarea id="text" name="text" required></textarea>
 
-    <label for="image">Image (optional, max 5MB)</label>
+    <label for="image">{{ t('image_optional') }}</label>
     <input type="file" id="image" name="image" accept="image/*">
 
     <div class="row">
       {% for i in range(4) %}
         <div>
-          <label for="choice_{{ i }}">Choice {{ i + 1 }}</label>
+          <label for="choice_{{ i }}">{{ t('choice_n_label', n=i + 1) }}</label>
           <input type="text" id="choice_{{ i }}" name="choice_{{ i }}" required>
         </div>
       {% endfor %}
     </div>
 
-    <label for="answer">Correct answer</label>
+    <label for="answer">{{ t('correct_answer_label') }}</label>
     <select id="answer" name="answer" required>
-      <option value="">Select the correct choice</option>
-      <option value="0">Choice 1</option>
-      <option value="1">Choice 2</option>
-      <option value="2">Choice 3</option>
-      <option value="3">Choice 4</option>
+      <option value="">{{ t('select_correct_choice') }}</option>
+      {% for i in range(4) %}
+        <option value="{{ i }}">{{ t('choice_n', n=i + 1) }}</option>
+      {% endfor %}
     </select>
 
     <hr>
-    <button type="submit">Add Question</button>
+    <button type="submit">{{ t('add_question') }}</button>
   </form>
 </div>
 
 <div class="card">
-  <h2>Existing questions ({{ questions|length }})</h2>
+  <h2>{{ t('existing_questions', n=questions|length) }}</h2>
   {% if not questions %}
-    <p class="muted">No questions yet.</p>
+    <p class="muted">{{ t('no_questions_yet') }}</p>
   {% endif %}
   {% for q in questions %}
     <div>
       <strong>Q{{ loop.index }}.</strong> {{ q.text }}
-      {% if q.image %}
-        <br><img class="question-image" src="{{ url_for('static', filename='uploads/' + q.image) }}" alt="">
+      {% if q.has_image %}
+        <br><img class="question-image" src="{{ url_for('question_image', qid=q.id) }}" alt="">
       {% endif %}
       <ol>
         {% for c in q.choices %}
-          <li>{{ c }}{% if loop.index0 == q.answer %} <span class="q-correct">(correct)</span>{% endif %}</li>
+          <li>{{ c }}{% if loop.index0 == q.answer %} <span class="q-correct">({{ t('correct') }})</span>{% endif %}</li>
         {% endfor %}
       </ol>
       <div class="row" style="align-items:center">
         <form method="post" action="{{ url_for('admin_move', qid=q.id) }}" style="display:inline;flex:0">
           <input type="hidden" name="direction" value="up">
-          <button class="btn-secondary" type="submit" {% if loop.first %}disabled{% endif %}>&uarr; Up</button>
+          <button class="btn-secondary" type="submit" {% if loop.first %}disabled{% endif %}>&uarr; {{ t('up') }}</button>
         </form>
         <form method="post" action="{{ url_for('admin_move', qid=q.id) }}" style="display:inline;flex:0">
           <input type="hidden" name="direction" value="down">
-          <button class="btn-secondary" type="submit" {% if loop.last %}disabled{% endif %}>&darr; Down</button>
+          <button class="btn-secondary" type="submit" {% if loop.last %}disabled{% endif %}>&darr; {{ t('down') }}</button>
         </form>
-        <a class="btn" href="{{ url_for('admin_edit', qid=q.id) }}" style="flex:0">Edit</a>
+        <a class="btn" href="{{ url_for('admin_edit', qid=q.id) }}" style="flex:0">{{ t('edit') }}</a>
         <form method="post" action="{{ url_for('admin_delete', qid=q.id) }}"
-              onsubmit="return confirm('Delete this question?');" style="display:inline;flex:0">
-          <button class="btn-danger" type="submit">Delete</button>
+              onsubmit="return confirm('{{ t('confirm_delete') }}');" style="display:inline;flex:0">
+          <button class="btn-danger" type="submit">{{ t('delete') }}</button>
         </form>
       </div>
       <hr>

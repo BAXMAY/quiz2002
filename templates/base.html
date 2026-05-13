@@ -1,23 +1,27 @@
 <!doctype html>
-<html lang="en">
+<html lang="{{ current_lang }}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}Student Quiz{% endblock %}</title>
+  <title>{% block title %}{{ t('site_title') }}{% endblock %}</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
   <header>
-    <h1><a href="{{ url_for('index') }}" style="color:white;text-decoration:none">Student Quiz</a></h1>
+    <h1><a href="{{ url_for('index') }}" style="color:white;text-decoration:none">{{ t('site_title') }}</a></h1>
     <nav>
-      <a href="{{ url_for('index') }}">Home</a>
-      <a href="{{ url_for('quiz') }}">Take Quiz</a>
+      <a href="{{ url_for('index') }}">{{ t('nav_home') }}</a>
+      <a href="{{ url_for('lesson_index') }}">{{ t('nav_lesson') }}</a>
+      <a href="{{ url_for('quiz') }}">{{ t('nav_quiz') }}</a>
       {% if session.get('is_admin') %}
-        <a href="{{ url_for('admin') }}">Admin</a>
-        <a href="{{ url_for('admin_logout') }}">Logout</a>
+        <a href="{{ url_for('admin') }}">{{ t('nav_admin') }}</a>
+        <a href="{{ url_for('admin_logout') }}">{{ t('nav_logout') }}</a>
       {% else %}
-        <a href="{{ url_for('admin_login') }}">Teacher</a>
+        <a href="{{ url_for('admin_login') }}">{{ t('nav_teacher') }}</a>
       {% endif %}
+      <a href="{{ url_for('set_lang', code=other_lang) }}" class="lang-toggle">
+        {{ t('other_lang_name') }}
+      </a>
     </nav>
   </header>
   <main>

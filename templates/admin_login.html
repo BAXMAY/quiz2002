@@ -1,13 +1,13 @@
 {% extends "base.html" %}
-{% block title %}Teacher Login{% endblock %}
+{% block title %}{{ t('teacher_login') }}{% endblock %}
 {% block content %}
 <div class="card">
-  <h2>Teacher Login</h2>
+  <h2>{{ t('teacher_login') }}</h2>
   <form method="post">
-    <label for="password">Password</label>
+    <label for="password">{{ t('password') }}</label>
     <input type="password" id="password" name="password" required autofocus>
-    <p class="muted">Default password is <code>admin</code> (set via the <code>QUIZ_ADMIN_PASSWORD</code> env var).</p>
-    <button type="submit">Login</button>
+    <p class="muted">{{ t('default_password_hint') | safe }}</p>
+    <button type="submit">{{ t('login') }}</button>
   </form>
 </div>
 {% endblock %}

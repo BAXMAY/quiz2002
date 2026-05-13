@@ -1,34 +1,34 @@
 {% extends "base.html" %}
-{% block title %}Results{% endblock %}
+{% block title %}{{ t('score') }}{% endblock %}
 {% block content %}
 <div class="card">
   <div class="score-banner">
-    {{ student_name }}, you scored <strong>{{ score }}</strong> out of <strong>{{ total }}</strong>.
+    {{ t('score_summary', name=student_name, s=score, t=total) }}
   </div>
   <p class="muted" style="text-align:center;margin-top:0.75rem">
-    ID: {{ student_id }} &middot; Year {{ year }} &middot; {{ department }}
+    {{ t('id_year_dept', sid=student_id, y=year, d=department) }}
   </p>
 </div>
 
 {% for d in details %}
   <div class="card">
-    <h3>Question {{ loop.index }}
+    <h3>{{ t('question_n', n=loop.index) }}
       {% if d.correct %}
-        <span class="q-correct">&check; Correct</span>
+        <span class="q-correct">&check; {{ t('correct') }}</span>
       {% else %}
-        <span class="q-wrong">&times; Wrong</span>
+        <span class="q-wrong">&times; {{ t('wrong') }}</span>
       {% endif %}
     </h3>
     <p>{{ d.question }}</p>
-    {% if d.image %}
-      <img class="question-image" src="{{ url_for('static', filename='uploads/' + d.image) }}" alt="Question image">
+    {% if d.has_image %}
+      <img class="question-image" src="{{ url_for('question_image', qid=d.id) }}" alt="">
     {% endif %}
     <ul>
       {% for choice in d.choices %}
         <li>
           {{ choice }}
-          {% if loop.index0 == d.answer %} &mdash; <span class="q-correct">correct answer</span>{% endif %}
-          {% if loop.index0 == d.picked and not d.correct %} &mdash; <span class="q-wrong">your answer</span>{% endif %}
+          {% if loop.index0 == d.answer %} &mdash; <span class="q-correct">{{ t('correct_answer') }}</span>{% endif %}
+          {% if loop.index0 == d.picked and not d.correct %} &mdash; <span class="q-wrong">{{ t('your_answer') }}</span>{% endif %}
         </li>
       {% endfor %}
     </ul>
@@ -36,7 +36,7 @@
 {% endfor %}
 
 <div class="card">
-  <a class="btn" href="{{ url_for('quiz') }}">Try Again</a>
-  <a class="btn btn-secondary" href="{{ url_for('index') }}">Home</a>
+  <a class="btn" href="{{ url_for('quiz') }}">{{ t('try_again') }}</a>
+  <a class="btn btn-secondary" href="{{ url_for('index') }}">{{ t('nav_home') }}</a>
 </div>
 {% endblock %}

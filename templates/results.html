@@ -1,20 +1,20 @@
 {% extends "base.html" %}
-{% block title %}Student Results{% endblock %}
+{% block title %}{{ t('view_student_results') }}{% endblock %}
 {% block content %}
 <div class="card">
-  <h2>Student Results ({{ submissions|length }})</h2>
+  <h2>{{ t('student_results', n=submissions|length) }}</h2>
   {% if not submissions %}
-    <p class="muted">No submissions yet.</p>
+    <p class="muted">{{ t('no_submissions') }}</p>
   {% else %}
     <table style="width:100%;border-collapse:collapse">
       <thead>
         <tr style="text-align:left;border-bottom:1px solid #e5e7eb">
-          <th style="padding:0.5rem">Submitted</th>
-          <th style="padding:0.5rem">Name</th>
-          <th style="padding:0.5rem">Student ID</th>
-          <th style="padding:0.5rem">Year</th>
-          <th style="padding:0.5rem">Department</th>
-          <th style="padding:0.5rem">Score</th>
+          <th style="padding:0.5rem">{{ t('submitted') }}</th>
+          <th style="padding:0.5rem">{{ t('name') }}</th>
+          <th style="padding:0.5rem">{{ t('student_id') }}</th>
+          <th style="padding:0.5rem">{{ t('year') }}</th>
+          <th style="padding:0.5rem">{{ t('department') }}</th>
+          <th style="padding:0.5rem">{{ t('score') }}</th>
         </tr>
       </thead>
       <tbody>

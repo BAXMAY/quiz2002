@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}{{ t('lesson_title') }} — {{ page.title }}{% endblock %}
+{% block content %}
+<div class="card">
+  <p class="muted">{{ t('page_n_of_m', n=n, m=total) }}</p>
+  <h2>{{ page.title }}</h2>
+  {% if page.image %}
+    <img class="question-image" src="{{ url_for('static', filename='lessons/' + page.image) }}" alt="">
+  {% endif %}
+  <div class="lesson-body" style="white-space:pre-wrap;line-height:1.7">{{ page.body }}</div>
+  <hr>
+  <div class="row" style="align-items:center">
+    {% if prev_n %}
+      <a class="btn btn-secondary" href="{{ url_for('lesson_page', n=prev_n) }}" style="flex:0">&larr; {{ t('previous') }}</a>
+    {% else %}
+      <a class="btn btn-secondary" href="{{ url_for('index') }}" style="flex:0">{{ t('nav_home') }}</a>
+    {% endif %}
+    {% if next_n %}
+      <a class="btn" href="{{ url_for('lesson_page', n=next_n) }}" style="flex:0">{{ t('next') }} &rarr;</a>
+    {% else %}
+      <a class="btn" href="{{ url_for('quiz') }}" style="flex:0">{{ t('done_to_quiz') }} &rarr;</a>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

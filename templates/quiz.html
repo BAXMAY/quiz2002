@@ -1,45 +1,49 @@
 {% extends "base.html" %}
-{% block title %}Take Quiz{% endblock %}
+{% block title %}{{ t('nav_quiz') }}{% endblock %}
 {% block content %}
 <form method="post" action="{{ url_for('quiz') }}">
   <div class="card">
-    <h2>Student Info</h2>
+    <h2>{{ t('student_info') }}</h2>
     <div class="row">
       <div>
-        <label for="student_name">Full name</label>
+        <label for="student_name">{{ t('full_name') }}</label>
         <input type="text" id="student_name" name="student_name"
-               value="{{ form.student_name or '' }}" required>
+               value="{{ form.student_name or '' }}"
+               placeholder="{{ t('your_name_placeholder') }}" required>
       </div>
       <div>
-        <label for="student_id">Student ID</label>
+        <label for="student_id">{{ t('student_id') }}</label>
         <input type="text" id="student_id" name="student_id"
                value="{{ form.student_id or '' }}" required>
       </div>
     </div>
     <div class="row">
       <div>
-        <label for="year">Year</label>
+        <label for="year">{{ t('year') }}</label>
         <select id="year" name="year" required>
-          <option value="">Select year</option>
+          <option value="">{{ t('select_year') }}</option>
           {% for y in ['1', '2', '3', '4', '5', '6'] %}
-            <option value="{{ y }}" {% if form.year == y %}selected{% endif %}>Year {{ y }}</option>
+            <option value="{{ y }}" {% if form.year == y %}selected{% endif %}>
+              {{ t('year_n', n=y) }}
+            </option>
           {% endfor %}
         </select>
       </div>
       <div>
-        <label for="department">Department</label>
+        <label for="department">{{ t('department') }}</label>
         <input type="text" id="department" name="department"
-               value="{{ form.department or '' }}" placeholder="e.g. Computer Science" required>
+               value="{{ form.department or '' }}"
+               placeholder="{{ t('dept_placeholder') }}" required>
       </div>
     </div>
   </div>
 
   {% for q in questions %}
     <div class="card">
-      <h3>Question {{ loop.index }}</h3>
+      <h3>{{ t('question_n', n=loop.index) }}</h3>
       <p>{{ q.text }}</p>
-      {% if q.image %}
-        <img class="question-image" src="{{ url_for('static', filename='uploads/' + q.image) }}" alt="Question image">
+      {% if q.has_image %}
+        <img class="question-image" src="{{ url_for('question_image', qid=q.id) }}" alt="">
       {% endif %}
       <div class="choices">
         {% for choice in q.choices %}
@@ -53,7 +57,7 @@
   {% endfor %}
 
   <div class="card">
-    <button type="submit">Submit Answers</button>
+    <button type="submit">{{ t('submit_answers') }}</button>
   </div>
 </form>
 {% endblock %}
