@@ -53,10 +53,21 @@
           <li>{{ c }}{% if loop.index0 == q.answer %} <span class="q-correct">(correct)</span>{% endif %}</li>
         {% endfor %}
       </ol>
-      <form method="post" action="{{ url_for('admin_delete', qid=q.id) }}"
-            onsubmit="return confirm('Delete this question?');" style="display:inline">
-        <button class="btn-danger" type="submit">Delete</button>
-      </form>
+      <div class="row" style="align-items:center">
+        <form method="post" action="{{ url_for('admin_move', qid=q.id) }}" style="display:inline;flex:0">
+          <input type="hidden" name="direction" value="up">
+          <button class="btn-secondary" type="submit" {% if loop.first %}disabled{% endif %}>&uarr; Up</button>
+        </form>
+        <form method="post" action="{{ url_for('admin_move', qid=q.id) }}" style="display:inline;flex:0">
+          <input type="hidden" name="direction" value="down">
+          <button class="btn-secondary" type="submit" {% if loop.last %}disabled{% endif %}>&darr; Down</button>
+        </form>
+        <a class="btn" href="{{ url_for('admin_edit', qid=q.id) }}" style="flex:0">Edit</a>
+        <form method="post" action="{{ url_for('admin_delete', qid=q.id) }}"
+              onsubmit="return confirm('Delete this question?');" style="display:inline;flex:0">
+          <button class="btn-danger" type="submit">Delete</button>
+        </form>
+      </div>
       <hr>
     </div>
   {% endfor %}

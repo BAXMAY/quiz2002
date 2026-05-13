@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}Edit Question{% endblock %}
+{% block content %}
+<div class="card">
+  <h2>Edit question</h2>
+  <form method="post" action="{{ url_for('admin_edit', qid=question.id) }}" enctype="multipart/form-data">
+    <label for="text">Question text</label>
+    <textarea id="text" name="text" required>{{ question.text }}</textarea>
+
+    {% if question.image %}
+      <p class="muted">Current image:</p>
+      <img class="question-image" src="{{ url_for('static', filename='uploads/' + question.image) }}" alt="Current image">
+      <label>
+        <input type="checkbox" name="remove_image" value="1"> Remove current image
+      </label>
+    {% endif %}
+
+    <label for="image">{% if question.image %}Replace image{% else %}Image{% endif %} (optional, max 5MB)</label>
+    <input type="file" id="image" name="image" accept="image/*">
+
+    <div class="row">
+      {% for i in range(4) %}
+        <div>
+          <label for="choice_{{ i }}">Choice {{ i + 1 }}</label>
+          <input type="text" id="choice_{{ i }}" name="choice_{{ i }}" value="{{ question.choices[i] }}" required>
+        </div>
+      {% endfor %}
+    </div>
+
+    <label for="answer">Correct answer</label>
+    <select id="answer" name="answer" required>
+      {% for i in range(4) %}
+        <option value="{{ i }}" {% if question.answer == i %}selected{% endif %}>Choice {{ i + 1 }}</option>
+      {% endfor %}
+    </select>
+
+    <hr>
+    <button type="submit">Save changes</button>
+    <a class="btn btn-secondary" href="{{ url_for('admin') }}">Cancel</a>
+  </form>
+</div>
+{% endblock %}

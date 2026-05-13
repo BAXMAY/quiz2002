@@ -262,5 +262,70 @@ def admin_delete(qid):
     return redirect(url_for("admin"))
 
 
+@app.route("/admin/edit/<qid>", methods=["GET", "POST"])
+def admin_edit(qid):
+    require_admin()
+    questions = load_questions()
+    idx = next((i for i, q in enumerate(questions) if q["id"] == qid), None)
+    if idx is None:
+        flash("Question not found.", "error")
+        return redirect(url_for("admin"))
+
+    question = questions[idx]
+
+    if request.method == "POST":
+        text = (request.form.get("text") or "").strip()
+        choices = [(request.form.get(f"choice_{i}") or "").strip() for i in range(4)]
+        try:
+            answer = int(request.form.get("answer", "-1"))
+        except ValueError:
+            answer = -1
+
+        if not text or any(not c for c in choices) or answer not in (0, 1, 2, 3):
+            flash("Fill in the question, all 4 choices, and pick the correct answer.", "error")
+            return redirect(url_for("admin_edit", qid=qid))
+
+        new_image = save_uploaded_image(request.files.get("image"))
+        remove_image = request.form.get("remove_image") == "1"
+
+        if new_image or remove_image:
+            if question.get("image"):
+                try:
+                    (UPLOAD_DIR / question["image"]).unlink(missing_ok=True)
+                except OSError:
+                    pass
+            question["image"] = new_image  # None if removed
+
+        question["text"] = text
+        question["choices"] = choices
+        question["answer"] = answer
+        save_questions(questions)
+        flash("Question updated.", "success")
+        return redirect(url_for("admin"))
+
+    return render_template("edit.html", question=question)
+
+
+@app.route("/admin/move/<qid>", methods=["POST"])
+def admin_move(qid):
+    require_admin()
+    direction = request.form.get("direction")
+    questions = load_questions()
+    idx = next((i for i, q in enumerate(questions) if q["id"] == qid), None)
+    if idx is None:
+        flash("Question not found.", "error")
+        return redirect(url_for("admin"))
+
+    if direction == "up" and idx > 0:
+        questions[idx - 1], questions[idx] = questions[idx], questions[idx - 1]
+    elif direction == "down" and idx < len(questions) - 1:
+        questions[idx + 1], questions[idx] = questions[idx], questions[idx + 1]
+    else:
+        return redirect(url_for("admin"))
+
+    save_questions(questions)
+    return redirect(url_for("admin"))
+
+
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 5000)), debug=True)
