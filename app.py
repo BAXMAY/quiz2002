@@ -19,7 +19,6 @@ from flask import (
 )
 
 BASE_DIR = Path(__file__).resolve().parent
-LEGACY_JSON = BASE_DIR / "questions.json"
 DB_FILE = BASE_DIR / "quiz.db"
 ALLOWED_IMAGE_EXTS = {"png", "jpg", "jpeg", "gif", "webp"}
 EXT_TO_MIME = {
@@ -189,7 +188,13 @@ app.config["MAX_CONTENT_LENGTH"] = 5 * 1024 * 1024  # 5 MB image cap
 def _connect():
     if TURSO_URL:
         import libsql
-        return libsql.connect(database=TURSO_URL, auth_token=TURSO_AUTH_TOKEN)
+        # Embedded-replica mode: local SQLite file synced to Turso.
+        # `database` must be a local path; the URL goes in `sync_url`.
+        return libsql.connect(
+            database=str(DB_FILE),
+            sync_url=TURSO_URL,
+            auth_token=TURSO_AUTH_TOKEN,
+        )
     return sqlite3.connect(DB_FILE)
 
 
@@ -198,6 +203,8 @@ def db_execute(sql, params=()):
     try:
         conn.execute(sql, params)
         conn.commit()
+        if TURSO_URL:
+            conn.sync()  # push the commit to Turso
     finally:
         conn.close()
 
@@ -205,6 +212,8 @@ def db_execute(sql, params=()):
 def db_query(sql, params=()):
     conn = _connect()
     try:
+        if TURSO_URL:
+            conn.sync()  # pull latest from Turso before reading
         cur = conn.execute(sql, params)
         cols = [d[0] for d in cur.description] if cur.description else []
         return [dict(zip(cols, row)) for row in cur.fetchall()]
@@ -243,37 +252,7 @@ def init_db():
     )
 
 
-def maybe_import_legacy_json():
-    """One-time migration: if questions table is empty and questions.json
-    exists, import its rows. Image filenames are skipped (BLOB stays NULL)."""
-    rows = db_query("SELECT COUNT(*) AS c FROM questions")
-    if rows and rows[0]["c"] > 0:
-        return
-    if not LEGACY_JSON.exists():
-        return
-    try:
-        with LEGACY_JSON.open("r", encoding="utf-8") as f:
-            legacy = json.load(f)
-    except (json.JSONDecodeError, OSError):
-        return
-    for i, q in enumerate(legacy):
-        db_execute(
-            "INSERT INTO questions (id, text, choices_json, answer, image_blob, image_mime, position) "
-            "VALUES (?, ?, ?, ?, ?, ?, ?)",
-            (
-                q.get("id") or uuid.uuid4().hex[:8],
-                q["text"],
-                json.dumps(q["choices"], ensure_ascii=False),
-                int(q["answer"]),
-                None,
-                None,
-                i,
-            ),
-        )
-
-
 init_db()
-maybe_import_legacy_json()
 
 
 # --- Question helpers ------------------------------------------------------
