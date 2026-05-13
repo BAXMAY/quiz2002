@@ -24,6 +24,8 @@ DB_FILE = BASE_DIR / "quiz.db"
 UPLOAD_DIR = BASE_DIR / "static" / "uploads"
 ALLOWED_IMAGE_EXTS = {"png", "jpg", "jpeg", "gif", "webp"}
 ADMIN_PASSWORD = os.environ.get("QUIZ_ADMIN_PASSWORD", "admin")
+TURSO_URL = os.environ.get("TURSO_DATABASE_URL")
+TURSO_AUTH_TOKEN = os.environ.get("TURSO_AUTH_TOKEN", "")
 
 UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 
@@ -32,29 +34,48 @@ app.secret_key = os.environ.get("QUIZ_SECRET_KEY", secrets.token_hex(16))
 app.config["MAX_CONTENT_LENGTH"] = 5 * 1024 * 1024  # 5 MB image cap
 
 
-def get_db():
-    conn = sqlite3.connect(DB_FILE)
-    conn.row_factory = sqlite3.Row
-    return conn
+def _connect():
+    if TURSO_URL:
+        import libsql
+        return libsql.connect(database=TURSO_URL, auth_token=TURSO_AUTH_TOKEN)
+    return sqlite3.connect(DB_FILE)
+
+
+def db_execute(sql, params=()):
+    conn = _connect()
+    try:
+        conn.execute(sql, params)
+        conn.commit()
+    finally:
+        conn.close()
+
+
+def db_query(sql, params=()):
+    conn = _connect()
+    try:
+        cur = conn.execute(sql, params)
+        cols = [d[0] for d in cur.description] if cur.description else []
+        return [dict(zip(cols, row)) for row in cur.fetchall()]
+    finally:
+        conn.close()
 
 
 def init_db():
-    with get_db() as conn:
-        conn.execute(
-            """
-            CREATE TABLE IF NOT EXISTS submissions (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                name TEXT NOT NULL,
-                student_id TEXT NOT NULL,
-                year TEXT NOT NULL,
-                department TEXT NOT NULL,
-                score INTEGER NOT NULL,
-                total INTEGER NOT NULL,
-                submitted_at TEXT NOT NULL,
-                answers_json TEXT NOT NULL
-            )
-            """
+    db_execute(
+        """
+        CREATE TABLE IF NOT EXISTS submissions (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            name TEXT NOT NULL,
+            student_id TEXT NOT NULL,
+            year TEXT NOT NULL,
+            department TEXT NOT NULL,
+            score INTEGER NOT NULL,
+            total INTEGER NOT NULL,
+            submitted_at TEXT NOT NULL,
+            answers_json TEXT NOT NULL
         )
+        """
+    )
 
 
 init_db()
@@ -144,24 +165,21 @@ def quiz():
             )
             answers.append({"qid": q["id"], "picked": picked_idx, "correct": correct})
 
-        with get_db() as conn:
-            conn.execute(
-                """
-                INSERT INTO submissions
-                    (name, student_id, year, department, score, total, submitted_at, answers_json)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-                """,
-                (
-                    student_name,
-                    student_id,
-                    year,
-                    department,
-                    score,
-                    len(questions),
-                    datetime.utcnow().isoformat(timespec="seconds"),
-                    json.dumps(answers, ensure_ascii=False),
-                ),
-            )
+        db_execute(
+            "INSERT INTO submissions "
+            "(name, student_id, year, department, score, total, submitted_at, answers_json) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+            (
+                student_name,
+                student_id,
+                year,
+                department,
+                score,
+                len(questions),
+                datetime.utcnow().isoformat(timespec="seconds"),
+                json.dumps(answers, ensure_ascii=False),
+            ),
+        )
 
         return render_template(
             "result.html",
@@ -204,11 +222,10 @@ def admin():
 @app.route("/admin/results")
 def admin_results():
     require_admin()
-    with get_db() as conn:
-        rows = conn.execute(
-            "SELECT id, name, student_id, year, department, score, total, submitted_at "
-            "FROM submissions ORDER BY submitted_at DESC"
-        ).fetchall()
+    rows = db_query(
+        "SELECT id, name, student_id, year, department, score, total, submitted_at "
+        "FROM submissions ORDER BY submitted_at DESC"
+    )
     return render_template("results.html", submissions=rows)
 
 
