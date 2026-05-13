@@ -2,6 +2,10 @@
 {% block title %}Admin{% endblock %}
 {% block content %}
 <div class="card">
+  <a class="btn btn-secondary" href="{{ url_for('admin_results') }}">View Student Results</a>
+</div>
+
+<div class="card">
   <h2>Add a new question</h2>
   <form method="post" action="{{ url_for('admin_add') }}" enctype="multipart/form-data">
     <label for="text">Question text</label>

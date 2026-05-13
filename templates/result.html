@@ -5,6 +5,9 @@
   <div class="score-banner">
     {{ student_name }}, you scored <strong>{{ score }}</strong> out of <strong>{{ total }}</strong>.
   </div>
+  <p class="muted" style="text-align:center;margin-top:0.75rem">
+    ID: {{ student_id }} &middot; Year {{ year }} &middot; {{ department }}
+  </p>
 </div>
 
 {% for d in details %}

@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Student Results{% endblock %}
+{% block content %}
+<div class="card">
+  <h2>Student Results ({{ submissions|length }})</h2>
+  {% if not submissions %}
+    <p class="muted">No submissions yet.</p>
+  {% else %}
+    <table style="width:100%;border-collapse:collapse">
+      <thead>
+        <tr style="text-align:left;border-bottom:1px solid #e5e7eb">
+          <th style="padding:0.5rem">Submitted</th>
+          <th style="padding:0.5rem">Name</th>
+          <th style="padding:0.5rem">Student ID</th>
+          <th style="padding:0.5rem">Year</th>
+          <th style="padding:0.5rem">Department</th>
+          <th style="padding:0.5rem">Score</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in submissions %}
+          <tr style="border-bottom:1px solid #f3f4f6">
+            <td style="padding:0.5rem">{{ s['submitted_at'] }}</td>
+            <td style="padding:0.5rem">{{ s['name'] }}</td>
+            <td style="padding:0.5rem">{{ s['student_id'] }}</td>
+            <td style="padding:0.5rem">{{ s['year'] }}</td>
+            <td style="padding:0.5rem">{{ s['department'] }}</td>
+            <td style="padding:0.5rem"><strong>{{ s['score'] }}</strong> / {{ s['total'] }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% endif %}
+</div>
+{% endblock %}

@@ -3,9 +3,35 @@
 {% block content %}
 <form method="post" action="{{ url_for('quiz') }}">
   <div class="card">
-    <h2>Your Quiz</h2>
-    <label for="student_name">Your name</label>
-    <input type="text" id="student_name" name="student_name" placeholder="Enter your name" required>
+    <h2>Student Info</h2>
+    <div class="row">
+      <div>
+        <label for="student_name">Full name</label>
+        <input type="text" id="student_name" name="student_name"
+               value="{{ form.student_name or '' }}" required>
+      </div>
+      <div>
+        <label for="student_id">Student ID</label>
+        <input type="text" id="student_id" name="student_id"
+               value="{{ form.student_id or '' }}" required>
+      </div>
+    </div>
+    <div class="row">
+      <div>
+        <label for="year">Year</label>
+        <select id="year" name="year" required>
+          <option value="">Select year</option>
+          {% for y in ['1', '2', '3', '4', '5', '6'] %}
+            <option value="{{ y }}" {% if form.year == y %}selected{% endif %}>Year {{ y }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div>
+        <label for="department">Department</label>
+        <input type="text" id="department" name="department"
+               value="{{ form.department or '' }}" placeholder="e.g. Computer Science" required>
+      </div>
+    </div>
   </div>
 
   {% for q in questions %}

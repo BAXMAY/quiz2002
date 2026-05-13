@@ -1,7 +1,9 @@
 import json
 import os
 import secrets
+import sqlite3
 import uuid
+from datetime import datetime
 from pathlib import Path
 
 from flask import (
@@ -18,6 +20,7 @@ from werkzeug.utils import secure_filename
 
 BASE_DIR = Path(__file__).resolve().parent
 DATA_FILE = BASE_DIR / "questions.json"
+DB_FILE = BASE_DIR / "quiz.db"
 UPLOAD_DIR = BASE_DIR / "static" / "uploads"
 ALLOWED_IMAGE_EXTS = {"png", "jpg", "jpeg", "gif", "webp"}
 ADMIN_PASSWORD = os.environ.get("QUIZ_ADMIN_PASSWORD", "admin")
@@ -27,6 +30,34 @@ UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 app = Flask(__name__)
 app.secret_key = os.environ.get("QUIZ_SECRET_KEY", secrets.token_hex(16))
 app.config["MAX_CONTENT_LENGTH"] = 5 * 1024 * 1024  # 5 MB image cap
+
+
+def get_db():
+    conn = sqlite3.connect(DB_FILE)
+    conn.row_factory = sqlite3.Row
+    return conn
+
+
+def init_db():
+    with get_db() as conn:
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS submissions (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                name TEXT NOT NULL,
+                student_id TEXT NOT NULL,
+                year TEXT NOT NULL,
+                department TEXT NOT NULL,
+                score INTEGER NOT NULL,
+                total INTEGER NOT NULL,
+                submitted_at TEXT NOT NULL,
+                answers_json TEXT NOT NULL
+            )
+            """
+        )
+
+
+init_db()
 
 
 def load_questions():
@@ -71,9 +102,27 @@ def index():
 def quiz():
     questions = load_questions()
     if request.method == "POST":
-        student_name = (request.form.get("student_name") or "Student").strip()
+        student_name = (request.form.get("student_name") or "").strip()
+        student_id = (request.form.get("student_id") or "").strip()
+        year = (request.form.get("year") or "").strip()
+        department = (request.form.get("department") or "").strip()
+
+        if not (student_name and student_id and year and department):
+            flash("Please fill in your name, student ID, year, and department.", "error")
+            return render_template(
+                "quiz.html",
+                questions=questions,
+                form={
+                    "student_name": student_name,
+                    "student_id": student_id,
+                    "year": year,
+                    "department": department,
+                },
+            )
+
         score = 0
         details = []
+        answers = []
         for q in questions:
             picked = request.form.get(f"q_{q['id']}")
             try:
@@ -93,9 +142,33 @@ def quiz():
                     "correct": correct,
                 }
             )
+            answers.append({"qid": q["id"], "picked": picked_idx, "correct": correct})
+
+        with get_db() as conn:
+            conn.execute(
+                """
+                INSERT INTO submissions
+                    (name, student_id, year, department, score, total, submitted_at, answers_json)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    student_name,
+                    student_id,
+                    year,
+                    department,
+                    score,
+                    len(questions),
+                    datetime.utcnow().isoformat(timespec="seconds"),
+                    json.dumps(answers, ensure_ascii=False),
+                ),
+            )
+
         return render_template(
             "result.html",
             student_name=student_name,
+            student_id=student_id,
+            year=year,
+            department=department,
             score=score,
             total=len(questions),
             details=details,
@@ -103,7 +176,7 @@ def quiz():
     if not questions:
         flash("No questions yet. Ask the teacher to add some.", "warning")
         return redirect(url_for("index"))
-    return render_template("quiz.html", questions=questions)
+    return render_template("quiz.html", questions=questions, form={})
 
 
 @app.route("/admin/login", methods=["GET", "POST"])
@@ -126,6 +199,17 @@ def admin_logout():
 def admin():
     require_admin()
     return render_template("admin.html", questions=load_questions())
+
+
+@app.route("/admin/results")
+def admin_results():
+    require_admin()
+    with get_db() as conn:
+        rows = conn.execute(
+            "SELECT id, name, student_id, year, department, score, total, submitted_at "
+            "FROM submissions ORDER BY submitted_at DESC"
+        ).fetchall()
+    return render_template("results.html", submissions=rows)
 
 
 @app.route("/admin/add", methods=["POST"])
