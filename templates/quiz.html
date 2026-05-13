@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Take Quiz{% endblock %}
+{% block content %}
+<form method="post" action="{{ url_for('quiz') }}">
+  <div class="card">
+    <h2>Your Quiz</h2>
+    <label for="student_name">Your name</label>
+    <input type="text" id="student_name" name="student_name" placeholder="Enter your name" required>
+  </div>
+
+  {% for q in questions %}
+    <div class="card">
+      <h3>Question {{ loop.index }}</h3>
+      <p>{{ q.text }}</p>
+      {% if q.image %}
+        <img class="question-image" src="{{ url_for('static', filename='uploads/' + q.image) }}" alt="Question image">
+      {% endif %}
+      <div class="choices">
+        {% for choice in q.choices %}
+          <label>
+            <input type="radio" name="q_{{ q.id }}" value="{{ loop.index0 }}" required>
+            <span>{{ choice }}</span>
+          </label>
+        {% endfor %}
+      </div>
+    </div>
+  {% endfor %}
+
+  <div class="card">
+    <button type="submit">Submit Answers</button>
+  </div>
+</form>
+{% endblock %}

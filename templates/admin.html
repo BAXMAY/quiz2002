@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}Admin{% endblock %}
+{% block content %}
+<div class="card">
+  <h2>Add a new question</h2>
+  <form method="post" action="{{ url_for('admin_add') }}" enctype="multipart/form-data">
+    <label for="text">Question text</label>
+    <textarea id="text" name="text" required></textarea>
+
+    <label for="image">Image (optional, max 5MB)</label>
+    <input type="file" id="image" name="image" accept="image/*">
+
+    <div class="row">
+      {% for i in range(4) %}
+        <div>
+          <label for="choice_{{ i }}">Choice {{ i + 1 }}</label>
+          <input type="text" id="choice_{{ i }}" name="choice_{{ i }}" required>
+        </div>
+      {% endfor %}
+    </div>
+
+    <label for="answer">Correct answer</label>
+    <select id="answer" name="answer" required>
+      <option value="">Select the correct choice</option>
+      <option value="0">Choice 1</option>
+      <option value="1">Choice 2</option>
+      <option value="2">Choice 3</option>
+      <option value="3">Choice 4</option>
+    </select>
+
+    <hr>
+    <button type="submit">Add Question</button>
+  </form>
+</div>
+
+<div class="card">
+  <h2>Existing questions ({{ questions|length }})</h2>
+  {% if not questions %}
+    <p class="muted">No questions yet.</p>
+  {% endif %}
+  {% for q in questions %}
+    <div>
+      <strong>Q{{ loop.index }}.</strong> {{ q.text }}
+      {% if q.image %}
+        <br><img class="question-image" src="{{ url_for('static', filename='uploads/' + q.image) }}" alt="">
+      {% endif %}
+      <ol>
+        {% for c in q.choices %}
+          <li>{{ c }}{% if loop.index0 == q.answer %} <span class="q-correct">(correct)</span>{% endif %}</li>
+        {% endfor %}
+      </ol>
+      <form method="post" action="{{ url_for('admin_delete', qid=q.id) }}"
+            onsubmit="return confirm('Delete this question?');" style="display:inline">
+        <button class="btn-danger" type="submit">Delete</button>
+      </form>
+      <hr>
+    </div>
+  {% endfor %}
+</div>
+{% endblock %}

@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Teacher Login{% endblock %}
+{% block content %}
+<div class="card">
+  <h2>Teacher Login</h2>
+  <form method="post">
+    <label for="password">Password</label>
+    <input type="password" id="password" name="password" required autofocus>
+    <p class="muted">Default password is <code>admin</code> (set via the <code>QUIZ_ADMIN_PASSWORD</code> env var).</p>
+    <button type="submit">Login</button>
+  </form>
+</div>
+{% endblock %}
