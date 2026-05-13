@@ -1,42 +1,42 @@
 {% extends "base.html" %}
-{% block title %}Edit Question{% endblock %}
+{% block title %}{{ t('edit_question') }}{% endblock %}
 {% block content %}
 <div class="card">
-  <h2>Edit question</h2>
+  <h2>{{ t('edit_question') }}</h2>
   <form method="post" action="{{ url_for('admin_edit', qid=question.id) }}" enctype="multipart/form-data">
-    <label for="text">Question text</label>
+    <label for="text">{{ t('question_text') }}</label>
     <textarea id="text" name="text" required>{{ question.text }}</textarea>
 
-    {% if question.image %}
-      <p class="muted">Current image:</p>
-      <img class="question-image" src="{{ url_for('static', filename='uploads/' + question.image) }}" alt="Current image">
+    {% if question.has_image %}
+      <p class="muted">{{ t('current_image') }}</p>
+      <img class="question-image" src="{{ url_for('question_image', qid=question.id) }}" alt="">
       <label>
-        <input type="checkbox" name="remove_image" value="1"> Remove current image
+        <input type="checkbox" name="remove_image" value="1"> {{ t('remove_current_image') }}
       </label>
     {% endif %}
 
-    <label for="image">{% if question.image %}Replace image{% else %}Image{% endif %} (optional, max 5MB)</label>
+    <label for="image">{% if question.has_image %}{{ t('replace_image') }}{% else %}{{ t('image_optional') }}{% endif %}</label>
     <input type="file" id="image" name="image" accept="image/*">
 
     <div class="row">
       {% for i in range(4) %}
         <div>
-          <label for="choice_{{ i }}">Choice {{ i + 1 }}</label>
+          <label for="choice_{{ i }}">{{ t('choice_n_label', n=i + 1) }}</label>
           <input type="text" id="choice_{{ i }}" name="choice_{{ i }}" value="{{ question.choices[i] }}" required>
         </div>
       {% endfor %}
     </div>
 
-    <label for="answer">Correct answer</label>
+    <label for="answer">{{ t('correct_answer_label') }}</label>
     <select id="answer" name="answer" required>
       {% for i in range(4) %}
-        <option value="{{ i }}" {% if question.answer == i %}selected{% endif %}>Choice {{ i + 1 }}</option>
+        <option value="{{ i }}" {% if question.answer == i %}selected{% endif %}>{{ t('choice_n', n=i + 1) }}</option>
       {% endfor %}
     </select>
 
     <hr>
-    <button type="submit">Save changes</button>
-    <a class="btn btn-secondary" href="{{ url_for('admin') }}">Cancel</a>
+    <button type="submit">{{ t('save_changes') }}</button>
+    <a class="btn btn-secondary" href="{{ url_for('admin') }}">{{ t('cancel') }}</a>
   </form>
 </div>
 {% endblock %}

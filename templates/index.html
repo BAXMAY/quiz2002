@@ -1,12 +1,12 @@
 {% extends "base.html" %}
 {% block content %}
 <div class="card">
-  <h2>Welcome!</h2>
-  <p>This quiz has <strong>{{ count }}</strong> question{{ '' if count == 1 else 's' }}.</p>
+  <h2>{{ t('welcome') }}</h2>
+  <p>{{ t('quiz_count', n=count) }}</p>
   {% if count > 0 %}
-    <a class="btn" href="{{ url_for('quiz') }}">Start Quiz</a>
+    <a class="btn" href="{{ url_for('quiz') }}">{{ t('start_quiz') }}</a>
   {% else %}
-    <p class="muted">No questions available yet. Please come back later.</p>
+    <p class="muted">{{ t('no_questions_msg') }}</p>
   {% endif %}
 </div>
 {% endblock %}
