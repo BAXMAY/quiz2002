@@ -1,3 +1,4 @@
+import base64
 import json
 import os
 import secrets
@@ -6,6 +7,7 @@ import uuid
 from datetime import datetime
 from pathlib import Path
 
+import requests
 from flask import (
     Flask,
     Response,
@@ -184,36 +186,94 @@ app.config["MAX_CONTENT_LENGTH"] = 5 * 1024 * 1024  # 5 MB image cap
 
 
 # --- DB layer -------------------------------------------------------------
+# When TURSO_DATABASE_URL is set we talk to Turso over its HTTP pipeline API
+# (POST /v2/pipeline). No native libsql bindings, no replica file, no sync
+# polling -- each request is one HTTPS call. Without TURSO_DATABASE_URL we
+# fall back to a local sqlite3 file so dev keeps working.
 
-def _connect():
-    if TURSO_URL:
-        import libsql
-        # Embedded-replica mode: local SQLite file synced to Turso.
-        # `database` must be a local path; the URL goes in `sync_url`.
-        return libsql.connect(
-            database=str(DB_FILE),
-            sync_url=TURSO_URL,
-            auth_token=TURSO_AUTH_TOKEN,
-        )
-    return sqlite3.connect(DB_FILE)
+_TURSO_HTTP_URL = (
+    TURSO_URL.replace("libsql://", "https://", 1) + "/v2/pipeline"
+    if TURSO_URL
+    else None
+)
+_turso_session = requests.Session() if TURSO_URL else None
+
+
+def _to_arg(value):
+    if value is None:
+        return {"type": "null", "value": None}
+    if isinstance(value, bool):
+        return {"type": "integer", "value": "1" if value else "0"}
+    if isinstance(value, int):
+        return {"type": "integer", "value": str(value)}
+    if isinstance(value, float):
+        return {"type": "float", "value": value}
+    if isinstance(value, (bytes, bytearray)):
+        return {"type": "blob", "base64": base64.b64encode(bytes(value)).decode("ascii")}
+    return {"type": "text", "value": str(value)}
+
+
+def _from_value(v):
+    if v is None:
+        return None
+    t = v.get("type")
+    if t == "null":
+        return None
+    if t == "integer":
+        return int(v["value"])
+    if t == "float":
+        return float(v["value"])
+    if t == "blob":
+        return base64.b64decode(v["base64"])
+    return v.get("value")
+
+
+def _turso_run(sql, params):
+    payload = {
+        "requests": [
+            {"type": "execute", "stmt": {"sql": sql, "args": [_to_arg(p) for p in params]}},
+            {"type": "close"},
+        ]
+    }
+    resp = _turso_session.post(
+        _TURSO_HTTP_URL,
+        headers={
+            "Authorization": f"Bearer {TURSO_AUTH_TOKEN}",
+            "Content-Type": "application/json",
+        },
+        json=payload,
+        timeout=15,
+    )
+    resp.raise_for_status()
+    data = resp.json()
+    first = data["results"][0]
+    if first.get("type") == "error":
+        raise RuntimeError(first["error"]["message"])
+    return first["response"]["result"]
 
 
 def db_execute(sql, params=()):
-    conn = _connect()
+    if TURSO_URL:
+        _turso_run(sql, params)
+        return
+    conn = sqlite3.connect(DB_FILE)
     try:
         conn.execute(sql, params)
         conn.commit()
-        if TURSO_URL:
-            conn.sync()  # push the commit to Turso
     finally:
         conn.close()
 
 
 def db_query(sql, params=()):
-    conn = _connect()
+    if TURSO_URL:
+        result = _turso_run(sql, params)
+        cols = [c["name"] for c in result.get("cols", [])]
+        return [
+            dict(zip(cols, [_from_value(v) for v in row]))
+            for row in result.get("rows", [])
+        ]
+    conn = sqlite3.connect(DB_FILE)
     try:
-        if TURSO_URL:
-            conn.sync()  # pull latest from Turso before reading
         cur = conn.execute(sql, params)
         cols = [d[0] for d in cur.description] if cur.description else []
         return [dict(zip(cols, row)) for row in cur.fetchall()]
